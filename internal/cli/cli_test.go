@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -741,4 +742,34 @@ func TestHookNeverUsesStderr(t *testing.T) {
 	if code != 0 || out != "" || errOut != "" {
 		t.Fatalf("code %d, stdout %q, stderr %q", code, out, errOut)
 	}
+}
+
+func TestLocate(t *testing.T) {
+	f := newFixture(t)
+	_, realPath, _ := strings.Cut(os.Getenv("PATH"), string(os.PathListSeparator))
+	t.Setenv("PATH", realPath)
+	base := t.TempDir()
+	main := filepath.Join(base, "widget")
+	if err := os.MkdirAll(main, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"-C", main, "init", "-q"}, {"-C", main, "worktree", "add", "-q", "--orphan", "-b", "w", filepath.Join(base, "widget-w")}} {
+		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+	uid := f.subject("widget")
+	f.exec("INSERT INTO repo_cache VALUES (?, ?, '2026-11-01T10:00:00.000Z')", filepath.Join(base, "widget-w"), uid)
+	f.exec("INSERT INTO repo_cache VALUES (?, ?, '2026-11-02T10:00:00.000Z')", filepath.Join(base, "removed"), uid)
+	want, _ := filepath.EvalSymlinks(main)
+	if got := f.ok("locate", "widget"); got != want+"\n" {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	f.subject("jardin")
+	code, out, errOut := f.run("locate", "jardin")
+	if code != 1 || out != "" || !strings.Contains(errOut, `no folder for "jardin" on this machine`) {
+		t.Fatalf("%d %q %q", code, out, errOut)
+	}
+	contains(t, f.fails(2, "locate", "inconnu"), "unknown subject")
+	contains(t, f.fails(2, "locate"), "locate: missing subject")
 }

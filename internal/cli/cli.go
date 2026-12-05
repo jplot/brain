@@ -39,6 +39,7 @@ Usage: paul <command> [options]
   day <YYYY-MM-DD>
   subjects [words]              the subject tree and its links
   memo                          --subject
+  locate <subject>              the main folder of a repository subject
   summarize                     --session --limit --all --force
   forget point|session <id>     --yes
   index
@@ -68,7 +69,7 @@ func commands() map[string]command {
 	}
 	return map[string]command{
 		"search": searchCmd, "souvenirs": souvenirs, "session": session, "day": day,
-		"subjects": subjectsTree, "memo": memoCmd, "summarize": summarize, "forget": forget,
+		"subjects": subjectsTree, "memo": memoCmd, "locate": locate, "summarize": summarize, "forget": forget,
 		"index": indexCmd, "rebuild": rebuild,
 		"web": webCmd, "hook": hookCmd, "sync": notYet("sync"),
 	}

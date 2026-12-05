@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/jplot/brain/internal/lock"
 	"github.com/jplot/brain/internal/memo"
 	"github.com/jplot/brain/internal/memory"
+	"github.com/jplot/brain/internal/repo"
 	"github.com/jplot/brain/internal/search"
 	"github.com/jplot/brain/internal/subjects"
 	"github.com/jplot/brain/internal/summary"
@@ -377,6 +379,55 @@ func memoCmd(e *env, args []string) (int, error) {
 	}
 	fmt.Fprintln(e.out, text)
 	return 0, nil
+}
+
+func locate(e *env, args []string) (int, error) {
+	fs := newFlags("locate")
+	words, err := parseArgs(fs, args)
+	if err != nil {
+		return 0, err
+	}
+	if len(words) == 0 {
+		return 0, usagef("locate: missing subject")
+	}
+	conn, err := openFresh(e)
+	if err != nil {
+		return 0, err
+	}
+	defer conn.Close()
+	s, err := resolveSubject(conn, strings.Join(words, " "))
+	if err != nil {
+		return 0, err
+	}
+	rows, err := conn.Query("SELECT path FROM repo_cache WHERE subject_uid = ? ORDER BY checked_at DESC", s.UID)
+	if err != nil {
+		return 0, err
+	}
+	var cached []string
+	for rows.Next() {
+		var path string
+		if err := rows.Scan(&path); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		cached = append(cached, path)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for _, path := range cached {
+		main, ok, err := repo.Main(context.Background(), path)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			fmt.Fprintln(e.out, main)
+			return 0, nil
+		}
+	}
+	fmt.Fprintf(e.err, "paul: no folder for %q on this machine\n", s.Name)
+	return 1, nil
 }
 
 var statuses = map[string]string{

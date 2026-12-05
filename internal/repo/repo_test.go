@@ -488,3 +488,17 @@ func TestCacheHit(t *testing.T) {
 	}
 	expect(t, got, uid)
 }
+
+func TestMainOfAWorktreeIsTheMainFolder(t *testing.T) {
+	base := t.TempDir()
+	main := makeRepo(t, filepath.Join(base, "widget"))
+	wt := addWorktree(t, main, filepath.Join(base, "widget-w"))
+	got, ok, err := Main(context.Background(), wt)
+	want, _ := filepath.EvalSymlinks(main)
+	if err != nil || !ok || got != want {
+		t.Fatalf("%q %v %v, want %q", got, ok, err, want)
+	}
+	if _, ok, err := Main(context.Background(), t.TempDir()); ok || err != nil {
+		t.Fatalf("outside git: %v %v", ok, err)
+	}
+}

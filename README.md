@@ -30,6 +30,7 @@ paul session <id>
 paul day <YYYY-MM-DD>
 paul subjects [words]           the subject tree and its links
 paul memo                       --subject
+paul locate <subject>           the main folder of a repository subject
 paul summarize                  --session --limit --all --force
 paul forget point|session <id>  --yes
 paul index

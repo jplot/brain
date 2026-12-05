@@ -58,22 +58,11 @@ func Normalize(remote string) (string, bool) {
 // All git calls of one lookup share one deadline: a hook has 1 s, and three
 // calls of 5 s each would take 15.
 func Of(ctx context.Context, path string) (Info, bool, error) {
-	if _, ok := ctx.Deadline(); !ok {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, gitTimeout)
-		defer cancel()
-	}
-	common, ok, err := runGit(ctx, path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	ctx, cancel := withDeadline(ctx)
+	defer cancel()
+	main, ok, err := Main(ctx, path)
 	if err != nil || !ok {
 		return Info{}, false, err
-	}
-	// A worktree's common dir is <main>/.git; a bare repository or a separate
-	// git dir (submodule) has none, so the work tree itself is the repo.
-	main := filepath.Dir(common)
-	if filepath.Base(common) != ".git" {
-		if main, ok, err = runGit(ctx, path, "rev-parse", "--show-toplevel"); err != nil || !ok {
-			return Info{}, false, err
-		}
 	}
 	remote, _, err := runGit(ctx, path, "remote", "get-url", "origin")
 	if err != nil {
@@ -93,6 +82,28 @@ func Of(ctx context.Context, path string) (Info, bool, error) {
 		return Info{}, false, err
 	}
 	return Info{Identity: "commit:" + slices.Min(strings.Fields(roots)), Name: filepath.Base(main), Folder: filepath.Base(main)}, true, nil
+}
+
+func withDeadline(ctx context.Context) (context.Context, context.CancelFunc) {
+	if _, ok := ctx.Deadline(); ok {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, gitTimeout)
+}
+
+func Main(ctx context.Context, path string) (string, bool, error) {
+	ctx, cancel := withDeadline(ctx)
+	defer cancel()
+	common, ok, err := runGit(ctx, path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if err != nil || !ok {
+		return "", false, err
+	}
+	// A worktree's common dir is <main>/.git; a bare repository or a separate
+	// git dir (submodule) has none, so the work tree itself is the repo.
+	if filepath.Base(common) == ".git" {
+		return filepath.Dir(common), true, nil
+	}
+	return runGit(ctx, path, "rev-parse", "--show-toplevel")
 }
 
 // Exit 128 means not a repository (or no commits), 2 no such remote; any
