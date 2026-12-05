@@ -106,6 +106,17 @@ func Main(ctx context.Context, path string) (string, bool, error) {
 	return runGit(ctx, path, "rev-parse", "--show-toplevel")
 }
 
+// A bare repository has no main folder: its worktrees are all alike.
+func MainFolder(ctx context.Context, path string) (string, bool, error) {
+	ctx, cancel := withDeadline(ctx)
+	defer cancel()
+	bare, ok, err := runGit(ctx, path, "config", "--bool", "--default", "false", "core.bare")
+	if err != nil || !ok || bare == "true" {
+		return "", false, err
+	}
+	return Main(ctx, path)
+}
+
 // Exit 128 means not a repository (or no commits), 2 no such remote; any
 // other failure, such as the xcrun shim of a Mac without Command Line Tools,
 // a missing git or the deadline, means no answer.

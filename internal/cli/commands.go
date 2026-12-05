@@ -456,7 +456,7 @@ func locate(e *env, args []string) (int, error) {
 		return 0, err
 	}
 	for _, path := range cached {
-		main, ok, err := repo.Main(context.Background(), path)
+		main, ok, err := repo.MainFolder(context.Background(), path)
 		if err != nil {
 			return 0, err
 		}

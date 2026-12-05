@@ -502,3 +502,19 @@ func TestMainOfAWorktreeIsTheMainFolder(t *testing.T) {
 		t.Fatalf("outside git: %v %v", ok, err)
 	}
 }
+
+func TestMainFolderOfABareRepositoryIsNone(t *testing.T) {
+	base := t.TempDir()
+	bare := filepath.Join(base, "gadget.git")
+	git(t, base, "init", "-q", "--bare", bare)
+	wt := addWorktree(t, bare, filepath.Join(base, "gadget", "feat"))
+	if got, ok, err := MainFolder(context.Background(), wt); ok || err != nil {
+		t.Fatalf("bare: %q %v %v", got, ok, err)
+	}
+	main := makeRepo(t, filepath.Join(base, "widget"))
+	got, ok, err := MainFolder(context.Background(), addWorktree(t, main, filepath.Join(base, "widget-w")))
+	want, _ := filepath.EvalSymlinks(main)
+	if err != nil || !ok || got != want {
+		t.Fatalf("%q %v %v, want %q", got, ok, err, want)
+	}
+}
