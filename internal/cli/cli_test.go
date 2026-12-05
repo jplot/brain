@@ -796,3 +796,22 @@ func TestMemoPromptUsage(t *testing.T) {
 		t.Fatalf("%d rows recorded", n)
 	}
 }
+
+func TestMemoPromptWithALockedDatabase(t *testing.T) {
+	f := newFixture(t)
+	f.point(f.episode(s1, "t", "r"), "", "fact", "jetons du verger")
+	t.Chdir(t.TempDir())
+	tx, err := f.db().Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("INSERT INTO point_usage VALUES ('verrou', 't')"); err != nil {
+		t.Fatal(err)
+	}
+	begin := time.Now()
+	out := f.ok("memo", "--prompt", "les jetons", "--session", "v1")
+	if elapsed := time.Since(begin); elapsed > 2*time.Second || !strings.Contains(out, "jetons du verger") {
+		t.Fatalf("%v\n%s", elapsed, out)
+	}
+}

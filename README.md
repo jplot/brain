@@ -39,7 +39,7 @@ paul web                        --no-open
 ```
 
 - `--kind` takes `topic`, `decision`, `pending` or `fact`.
-- `paul memo --prompt <text> --session <id>` gives the memories close to a sentence, as the hook does for each message: what it gave once in a session it does not give again.
+- `paul memo --prompt <text> --session <id>` gives the memories close to a sentence, as the hook does for each message: what it gave once in a session it does not give again. Its reach is the current folder's, as for the hook: run it outside any repository for a conversation that belongs to none.
 - `paul locate <subject>` exits with code 1 when the repository has not been seen on this machine.
 - `paul forget` describes what would be erased and stops with exit code 2 until `--yes` is given.
 - `paul web` opens a local page (127.0.0.1): session feed, search, memories with correction and forgetting, subject tree.

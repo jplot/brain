@@ -4,12 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"os"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/jplot/brain/internal/db"
 	"github.com/jplot/brain/internal/hook"
 	"github.com/jplot/brain/internal/index"
 	"github.com/jplot/brain/internal/lock"
@@ -391,13 +393,16 @@ func memoCmd(e *env, args []string) (int, error) {
 	return 0, nil
 }
 
-// Called on every sentence of a vocal conversation: like the prompt hook, it does not wait for indexing.
+const promptBusyTimeout = 100 * time.Millisecond
+
+// Called on every sentence of a vocal conversation: like the prompt hook, it neither indexes nor waits on a lock,
+// and memories it could not record only come back on a later sentence.
 func memoForPrompt(e *env, sessionID, prompt string) (int, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return 0, usagef("the current directory no longer exists")
 	}
-	conn, err := open(e)
+	conn, err := db.Open(e.p, promptBusyTimeout)
 	if err != nil {
 		return 0, err
 	}
@@ -409,7 +414,10 @@ func memoForPrompt(e *env, sessionID, prompt string) (int, error) {
 	if in.Text != "" {
 		fmt.Fprintln(e.out, in.Text)
 	}
-	return 0, in.Record(conn, time.Now())
+	if err := in.Record(conn, time.Now()); err != nil {
+		log.Printf("memo --prompt: not recorded: %v", err)
+	}
+	return 0, nil
 }
 
 func locate(e *env, args []string) (int, error) {
