@@ -29,7 +29,7 @@ paul souvenirs [words]          --kind --subject --open --history --limit
 paul session <id>
 paul day <YYYY-MM-DD>
 paul subjects [words]           the subject tree and its links
-paul memo                       --subject
+paul memo                       --subject --prompt --session
 paul locate <subject>           the main folder of a repository subject
 paul summarize                  --session --limit --all --force
 paul forget point|session <id>  --yes
@@ -39,6 +39,8 @@ paul web                        --no-open
 ```
 
 - `--kind` takes `topic`, `decision`, `pending` or `fact`.
+- `paul memo --prompt <text> --session <id>` gives the memories close to a sentence, as the hook does for each message: what it gave once in a session it does not give again.
+- `paul locate <subject>` exits with code 1 when the repository has not been seen on this machine.
 - `paul forget` describes what would be erased and stops with exit code 2 until `--yes` is given.
 - `paul web` opens a local page (127.0.0.1): session feed, search, memories with correction and forgetting, subject tree.
 - The `paul:souvenirs` skill lets Claude search the memories whenever the user talks about the past.

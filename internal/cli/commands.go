@@ -343,9 +343,19 @@ func findNode(nodes []subjects.Node, uid string) []subjects.Node {
 
 func memoCmd(e *env, args []string) (int, error) {
 	fs := newFlags("memo")
-	subject := fs.String("subject", "", "")
+	subject, prompt, sessionID := fs.String("subject", "", ""), fs.String("prompt", "", ""), fs.String("session", "", "")
 	if _, err := parseArgs(fs, args); err != nil {
 		return 0, err
+	}
+	switch {
+	case *prompt != "" && *subject != "":
+		return 0, usagef("memo: --prompt and --subject cannot be used together")
+	case *prompt != "" && *sessionID == "":
+		return 0, usagef("memo: --prompt requires --session")
+	case *sessionID != "" && *prompt == "":
+		return 0, usagef("memo: --session requires --prompt")
+	case *prompt != "":
+		return memoForPrompt(e, *sessionID, *prompt)
 	}
 	conn, err := openFresh(e)
 	if err != nil {
@@ -379,6 +389,27 @@ func memoCmd(e *env, args []string) (int, error) {
 	}
 	fmt.Fprintln(e.out, text)
 	return 0, nil
+}
+
+// Called on every sentence of a vocal conversation: like the prompt hook, it does not wait for indexing.
+func memoForPrompt(e *env, sessionID, prompt string) (int, error) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return 0, usagef("the current directory no longer exists")
+	}
+	conn, err := open(e)
+	if err != nil {
+		return 0, err
+	}
+	defer conn.Close()
+	in, err := memo.Plan(conn, sessionID, cwd, prompt)
+	if err != nil {
+		return 0, err
+	}
+	if in.Text != "" {
+		fmt.Fprintln(e.out, in.Text)
+	}
+	return 0, in.Record(conn, time.Now())
 }
 
 func locate(e *env, args []string) (int, error) {

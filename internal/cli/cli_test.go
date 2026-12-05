@@ -773,3 +773,26 @@ func TestLocate(t *testing.T) {
 	contains(t, f.fails(2, "locate", "inconnu"), "unknown subject")
 	contains(t, f.fails(2, "locate"), "locate: missing subject")
 }
+
+func TestMemoForAPrompt(t *testing.T) {
+	f := newFixture(t)
+	f.point(f.episode(s1, "t", "r"), "", "fact", "jetons du verger")
+	t.Chdir(t.TempDir())
+	contains(t, f.ok("memo", "--prompt", "les jetons", "--session", "v1"), "jetons du verger")
+	if again := f.ok("memo", "--prompt", "les jetons", "--session", "v1"); again != "" {
+		t.Fatalf("again %q", again)
+	}
+	contains(t, f.ok("memo", "--prompt", "les jetons", "--session", "v2"), "jetons du verger")
+}
+
+func TestMemoPromptUsage(t *testing.T) {
+	f := newFixture(t)
+	f.point(f.episode(s1, "t", "r"), "", "fact", "jetons du verger")
+	t.Chdir(t.TempDir())
+	contains(t, f.fails(2, "memo", "--prompt", "les jetons"), "memo: --prompt requires --session")
+	contains(t, f.fails(2, "memo", "--session", "v1"), "memo: --session requires --prompt")
+	contains(t, f.fails(2, "memo", "--prompt", "les jetons", "--session", "v1", "--subject", "verger"), "memo: --prompt and --subject cannot be used together")
+	if n := f.count("SELECT count(*) FROM injected"); n != 0 {
+		t.Fatalf("%d rows recorded", n)
+	}
+}

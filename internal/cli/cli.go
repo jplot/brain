@@ -38,7 +38,7 @@ Usage: paul <command> [options]
   session <id>
   day <YYYY-MM-DD>
   subjects [words]              the subject tree and its links
-  memo                          --subject
+  memo                          --subject --prompt --session
   locate <subject>              the main folder of a repository subject
   summarize                     --session --limit --all --force
   forget point|session <id>     --yes
